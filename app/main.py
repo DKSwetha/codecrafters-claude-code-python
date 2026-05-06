@@ -49,7 +49,7 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+    # print(chat.choices[0].message.content)
     message = chat.choices[0].message
     if message.tool_calls:
         for tc in message.tool_calls:
@@ -59,9 +59,6 @@ def main():
                     print(f.read())
     else:
         print(message.content)
-
-
-
 
 
 
