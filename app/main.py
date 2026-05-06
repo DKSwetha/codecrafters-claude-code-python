@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+import subprocess
 
 from openai import OpenAI
 
@@ -65,6 +66,23 @@ def main():
                         },
                     },
                 },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Bash",
+                        "description": "Execute a shell command",
+                        "parameters": {
+                            "type": "object",
+                            "required": ["command"],
+                            "properties": {
+                                "command": {
+                                    "type": "string",
+                                    "description": "The command to execute",
+                                }
+                            },
+                        },
+                    },
+                },
             ],
         )
 
@@ -109,6 +127,19 @@ def main():
                         "content": json.dumps(content),
                     }
                 )
+                if tool_name == "Bash":
+                    command = json.loads(tool_call.function.arguments)["command"]
+
+                    result = subprocess.run(
+                        command, shell=True, capture_output=True, text=True
+                    )
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tool_call.id,
+                            "content": result.stdout + result.stderr,
+                        }
+                    )
 
     print(messages[-1].content)
 
