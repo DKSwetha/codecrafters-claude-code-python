@@ -127,19 +127,20 @@ def main():
                         "content": json.dumps(content),
                     }
                 )
-                if tool_name == "Bash":
-                    command = json.loads(tool_call.function.arguments)["command"]
+                
+            if tool_name == "Bash":
+                command = json.loads(tool_call.function.arguments)["command"]
 
-                    result = subprocess.run(
-                        command, shell=True, capture_output=True, text=True
-                    )
-                    messages.append(
-                        {
-                            "role": "tool",
-                            "tool_call_id": tool_call.id,
-                            "content": result.stdout + result.stderr,
-                        }
-                    )
+                result = subprocess.run(
+                    command, shell=True, capture_output=True, text=True
+                )
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": result.stdout + result.stderr,
+                    }
+                )
 
     print(messages[-1].content)
 
