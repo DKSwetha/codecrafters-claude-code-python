@@ -24,32 +24,92 @@ def main():
             model="anthropic/claude-haiku-4.5",
             messages=messages,
             max_tokens=100,
-            tools=[{
-      "type": "function",
-      "function": {
-        "name": "Read",
-        "description": "Read and return the contents of a file",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "file_path": {
-              "type": "string",
-              "description": "The path to the file to read"
-            }
-          },
-          "required": ["file_path"]
-        }
-      }
-    }]
+            tools=[
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Read",
+                        "description": "Read and return the contents of a file",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "file_path": {
+                                    "type": "string",
+                                    "description": "The path to the file to read",
+                                }
+                            },
+                            "required": ["file_path"],
+                        },
+                    },
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Write",
+                        "description": "Write content to a file",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "file_path": {
+                                    "type": "string",
+                                    "description": "The path to the file to write",
+                                },
+                                "content": {
+                                    "type": "string",
+                                    "description": "The content to write to the file",
+                                },
+                            },
+                            "required": ["file_path", "content"],
+                        },
+                    },
+                },
+            ],
         )
-
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
 
         # You can use print statements as follows for debugging, they'll be visible when running tests.
         print("Logs from your program will appear here!", file=sys.stderr)
+    
 
-        response = chat.choices[0].message
+        messages.append(chat.choices[0].message)
+
+        if not chat.choices[0].message.tool_calls:
+            break
+
+        for tool_call in chat.choices[0].message.tool_calls:
+            tool_name = tool_call.function.name
+
+            if tool_name == "Read":
+                file_path = json.loads(tool_call.function.arguments)["file_path"]
+
+                with open(file_path) as f:
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tool_call.id,
+                            "content": json.dumps(f.read()),
+                        }
+                    )
+
+            if tool_name == "Write":
+                file_path = json.loads(tool_call.function.arguments)["file_path"]
+                content = json.loads(tool_call.function.arguments)["content"]
+
+                with open(file_path, "w") as f:
+                    f.write(content)
+
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tool_call.id,
+                            "content": json.dumps(content),
+                        }
+                    )
+
+    print(messages[-1].content)
+
+        '''response = chat.choices[0].message
         response_message = chat.choices[0].message
         message_dict = {
             "role": response_message.role,
@@ -83,12 +143,13 @@ def main():
                             "content": result,
                         }
                     )
+                    
 
 
 
     # TODO: Uncomment the following line to pass the first stage
     # print(chat.choices[0].message.content)
-    ''' message = chat.choices[0].message
+     message = chat.choices[0].message
     if message.tool_calls:
         for tc in message.tool_calls:
             args = json.loads(tc.function.arguments)
